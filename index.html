@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogador Crypto IDX</title>
+<link rel="icon" href="icon-192.png"><link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#17191a);--ink:light-dark(#1b1d1e,#eef0ef);--mute:light-dark(#5d6365,#a4abad);--line:light-dark(#dfe2e1,#33383a);--soft:light-dark(#f0f2f1,#222628);
+--win:light-dark(#17804d,#4cc38a);--lose:light-dark(#c23b2e,#f0796c);--winbg:light-dark(#dcefe4,#1d3a2c);--losebg:light-dark(#f7e1dd,#432723);
+--field:#d9dddc;--fink:#1b1d1e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",-apple-system,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+.w{max-width:1120px;margin:0 auto;padding-inline:20px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px}
+.top h1{font-size:18px;font-weight:700}
+.top div{display:flex;align-items:center;gap:14px}
+#st{font-size:14px;color:var(--mute)}
+#st::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9a227;margin-right:7px}
+#st[data-ok="1"]::before{background:var(--win)}
+.plain{background:none;border:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px;font-size:15px}
+
+.pick{display:flex;flex-wrap:wrap;gap:10px 28px;padding-block:4px 18px}
+fieldset{border:0;margin:0;padding:0}
+legend{font-size:14px;color:var(--mute);padding:0;margin-bottom:5px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;min-width:48px;padding:0 13px;border:1px solid var(--line);background:var(--bg);border-radius:4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+
+.ans{background:var(--field);color:var(--fink);transition:background .4s}
+.ans[data-s=go]{--field:#17804d;--fink:#fff}
+.ans[data-s=wait]{--field:#f3bd3d}
+.ans .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;padding-block:34px;align-items:start}
+.ans h2{font-size:clamp(34px,5.4vw,58px);font-weight:800;line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
+.ans #why{font-size:18px;margin-top:14px;max-width:46ch}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:4px;border:2px solid var(--fink);font-weight:700;text-decoration:none;background:none;color:inherit}
+.btn.full{background:var(--fink);color:var(--field)}
+.mk{background:var(--bg);color:var(--ink);border-radius:6px;padding:16px 16px 12px}
+.mk p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mk strong{font-size:18px}
+#ch{display:block;width:100%;height:190px;margin-top:8px}
+.key{font-size:13px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin:0 5px 0 0}
+
+.list{padding-block:34px 10px}
+.list h2{font-size:26px;font-weight:700;line-height:1.15}
+.list>p{margin-top:4px}
+.cols,.r summary{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) 96px 116px 20px;gap:18px;align-items:center}
+.cols{font-size:14px;color:var(--mute);margin-top:22px;padding-bottom:6px}
+.cols span:nth-child(2){display:flex;justify-content:space-between}
+.r{border-top:1px solid var(--line)}
+.r:last-child{border-bottom:1px solid var(--line)}
+.r summary{list-style:none;cursor:pointer;padding:14px 0;min-height:72px}
+.r summary::-webkit-details-marker{display:none}
+.r summary:hover b{text-decoration:underline;text-underline-offset:3px}
+.r b{font-size:18px;line-height:1.2;display:block}
+.r small{font-size:14px;color:var(--mute)}
+.tr{position:relative;height:30px;border-radius:3px;overflow:hidden;background:var(--winbg)}
+.tr u{position:absolute;inset:0 auto 0 0;background:var(--losebg);border-right:2px solid var(--ink)}
+.tr i{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);background:var(--mute);border:3px solid var(--bg);transition:left .5s}
+.r[data-v=usar] .tr i{background:var(--win)}.r[data-v=no] .tr i{background:var(--lose)}.r[data-v=pocos] .tr i{background:var(--bg);border-color:var(--mute)}
+.num{font-size:20px;font-weight:700;line-height:1.15}
+.num small{display:block;font-weight:400;font-size:13px}
+.p{color:var(--win)}.n{color:var(--lose)}
+.r summary::after{content:"+";font-size:24px;color:var(--mute);line-height:1}
+.r[open] summary::after{content:"–"}
+.more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 36px;padding:4px 0 24px}
+.more .sq{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.sq i{width:16px;height:16px;border-radius:2px;background:var(--lose)}
+.sq i.w1{background:var(--win)}
+.more .btn{min-height:44px;margin-top:12px;border-color:var(--ink)}
+
+.set{display:flex;flex-wrap:wrap;gap:12px 24px;padding-block:22px}
+.set label{font-size:15px;color:var(--mute)}
+.set input{display:block;margin-top:4px;width:150px;min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.foot{background:var(--soft);padding-block:26px 40px;margin-top:14px}
+.foot p{max-width:72ch}
+.foot p+p{margin-top:10px}
+
+dialog{border:0;border-radius:6px;padding:26px;max-width:560px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{font-size:24px;line-height:1.15}
+dialog ol{padding-left:1.3em;margin:14px 0 20px;display:grid;gap:10px}
+dialog .btn{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+@media(max-width:820px){
+.ans .w{grid-template-columns:minmax(0,1fr);gap:24px;padding-block:26px}
+.cols{display:none}
+#rows{margin-top:18px}
+.seg button{padding:0 11px}
+.r summary{grid-template-columns:minmax(0,1fr) auto 20px;gap:10px 14px}
+.r .tr{grid-column:1/-1;grid-row:2}
+.r .hit{display:none}
+.more{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.drop{border:2px dashed var(--fink);border-radius:6px;padding:18px 20px;margin-top:22px;max-width:520px}
+.drop b{display:block;font-size:19px}
+.drop.on{background:rgba(255,255,255,.35)}
+.drop button{margin-top:12px}
+#msg{margin-top:12px;font-weight:700;min-height:1.5em}
+#ch{height:230px}
+.log{padding-block:20px 30px}
+.log h2{font-size:26px;line-height:1.15}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:18px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.lr b{font-size:18px;display:block}
+.lr .b{display:flex;gap:8px}
+.lr button{min-height:48px;padding:0 18px;border:0;border-radius:4px;font-weight:700;color:#fff;background:#17804d}
+.lr button+button{background:#c23b2e}
+.add{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-top:16px;border-top:1px solid var(--line)}
+.add label{color:var(--mute);font-size:15px}
+.add input{display:block;margin-top:4px;min-height:44px;width:240px;max-width:100%;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.add button{min-height:44px;border:1px solid var(--ink);border-radius:4px;background:none;padding:0 16px}
+@media(max-width:820px){.lr{grid-template-columns:minmax(0,1fr) auto}.lr .tr{grid-column:1/-1;grid-row:2}}
+#vid{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:4px;background:#1d1f22}
+.ten{display:flex;gap:5px}.ten i{flex:1;max-width:30px;height:30px;width:auto}
+.r[data-v=si] .est{color:var(--win);font-weight:700}.r[data-v=no] .est{color:var(--lose)}
+#msg:empty{display:none}
+@media(max-width:820px){.r .ten{grid-column:1/-1;grid-row:2}.top{flex-wrap:wrap}}
+</style>
+</head><body>
+<header class="w top"><h1>Catalogador Crypto IDX</h1><div><span id="st" role="status">Visor apagado</span><button class="plain" id="hb">Ayuda</button></div></header>
+<main>
+<section class="ans" id="ans" data-s="off"><div class="w">
+  <div><h2 id="ttl"></h2><p id="why"></p>
+    <div class="act"><button class="btn full" id="go">Ver Crypto IDX en vivo</button><button class="btn" id="pick">Subir una captura</button><input type="file" id="file" accept="image/*" multiple hidden></div>
+    <p id="auto" hidden style="margin-top:18px">Se actualiza sola mientras el visor esté encendido.</p>
+    <p id="nolive" hidden style="margin-top:14px">El visor en vivo solo funciona en Chrome en un computador.</p>
+    <p id="msg" role="status"></p></div>
+  <div class="mk"><p><strong>Últimas velas leídas</strong><span class="mute" id="cd"></span></p>
+    <svg id="ch" role="img" aria-label="Velas leídas con los triángulos del Patrón F"></svg>
+    <p class="key" style="display:block">Triángulo: fractal que se veía al entrar. Cuadro verde o rojo: vela 3, ganada o perdida.</p>
+    <div id="see" hidden><p class="mute" style="margin:12px 0 6px;font-size:14px">Lo que estoy viendo en Binomo</p><video id="vid" muted playsinline></video></div></div>
+</div></section>
+<section class="w list"><h2>Las últimas 10 entradas de cada patrón</h2><p class="mute" id="sub"></p>
+  <div class="cols"><span>Patrón</span><span>De la más vieja a la más nueva</span><span>Ganadas</span><span>Resultado</span><span></span></div>
+  <div id="rows"></div>
+  <form class="set" id="set"><label>Pago de Crypto IDX (%)<input id="pay" type="number" min="1" max="200" inputmode="decimal"></label>
+  <label>Monto por operación ($)<input id="bet" type="number" min="1" step="1" inputmode="decimal"></label></form>
+</section>
+<section class="w log"><h2>Tus operaciones de verdad</h2><p class="mute">Anota aparte si viste la pausa de 1 o 2 segundos: eso no se ve en una captura. Toca el botón apenas termine cada operación, también cuando pierdas.</p>
+  <div id="log" style="margin-top:16px"></div>
+  <form class="add" id="add"><label>Agregar otra estrategia<input id="nn" maxlength="40" placeholder="Nombre"></label><button>Agregar</button>
+  <button type="button" id="uop">Deshacer la última</button></form></section>
+</main>
+<footer class="foot"><div class="w"><p><strong>Esto muestra lo que ya pasó, no lo que va a pasar.</strong> Con 10 entradas, hasta una moneda saca 7 o más cerca de 17 veces de cada 100. Úsala en demo.</p>
+<p>Esta página no se conecta a tu cuenta ni opera. Las velas se comparten; lo que anotas con Gané y Perdí queda solo en este navegador.</p></div></footer>
+<dialog id="help" aria-labelledby="ht"><h2 id="ht">Cómo leer la página</h2><ol>
+<li>Cada cuadro es una entrada: <strong>verde ganó, rojo perdió</strong>. A la derecha está la más nueva.</li>
+<li><strong>Ahora funciona</strong> quiere decir 6 o más ganadas de las últimas 10. Dice cómo viene, no asegura la siguiente.</li>
+<li>Arriba dice si está <strong>En vivo</strong>. Si dice "Visor apagado", los datos son viejos.</li></ol>
+<button class="btn" id="cl">Entendido</button></dialog>
+<script src="nube.js?12"></script><script src="lector.js?12"></script><script src="app.js?12"></script></body></html>
