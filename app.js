@@ -194,7 +194,7 @@ function estado() {
   if (Date.now() / 6e4 - u >= 3 && $('ans').dataset.s === 'go') paint();
   Date.now() / 6e4 - u < 3 ? live(1, `En vivo · última vela ${corta(u)}`) : live(0, `Visor apagado · última vela ${corta(u)}`);
 }
-if (window.NUBE) { bajar(true).then(subir); setInterval(() => { if (!document.hidden || V.track) bajar(false).then(() => { if (window.CLAVE) subir(); }); }, 10000); addEventListener('visibilitychange', () => { if (!document.hidden) bajar(false); }); }
+if (window.NUBE) { let vez = 0; bajar(true).then(subir); setInterval(() => { if (!document.hidden || V.track) bajar(++vez % 18 === 0).then(() => { if (window.CLAVE) subir(); }); }, 10000); addEventListener('visibilitychange', () => { if (!document.hidden) bajar(false); }); }
 if (!window.CLAVE) { for (const x of ['go', 'pick', 'nolive']) $(x).hidden = true; $('auto').hidden = false; }
 
 // ---- Registro manual ----
