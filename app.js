@@ -104,7 +104,7 @@ $('set').oninput = () => { if (+$('pay').value > 0) S.pay = +$('pay').value; if 
 $('set').onsubmit = e => e.preventDefault();
 
 // ---- En vivo: mira la pestaña de Binomo que ella comparte y lee las velas cada pocos segundos ----
-const V = { track: null, cap: null, busy: false, bad: 0, t: null, last: 0 };
+const V = { track: null, cap: null, busy: false, bad: 0, t: null, last: 0, pend: new Map() };
 const video = $('vid'), cv = document.createElement('canvas');
 const hora = d => d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 const live = (s, t) => { $('st').dataset.ok = s; $('st').textContent = t; };
@@ -117,12 +117,18 @@ $('go').onclick = async () => {
   let s;
   try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' }); }
   catch (e) { return say('No se compartió ninguna pestaña. Intenta otra vez y elige la de Binomo.'); }
-  V.track = s.getVideoTracks()[0]; V.bad = 0; V.last = 0; V.cap = 'ImageCapture' in window ? new ImageCapture(V.track) : null;
+  V.track = s.getVideoTracks()[0]; V.bad = 0; V.last = 0; V.pend = new Map(); V.cap = 'ImageCapture' in window ? new ImageCapture(V.track) : null;
   video.srcObject = s; video.play().catch(() => {}); $('see').hidden = false; $('go').textContent = 'Apagar visor'; say(''); live(0, 'Conectando…');
   V.track.onended = () => stop('Se dejó de compartir Binomo. Enciende el visor otra vez.');
   V.t = tick(look); setTimeout(look, 900);
 };
 function stop(t) { V.t?.(); V.track?.stop(); V.track = V.cap = V.t = null; video.srcObject = null; $('see').hidden = true; $('go').textContent = 'Ver Crypto IDX en vivo'; estado(); say(t); }
+// Una vela nueva se acepta cuando se lee igual 2 veces seguidas; una sin cuerpo, 6 veces. Así una imagen a medias no se guarda.
+function firmes(B, u) {
+  const b = B.find(x => x[x.length - 1].t > u), P = new Map(); if (!b) return; let corte = 0;
+  for (const c of b) if (c.t > u) { const q = V.pend.get(c.t), igual = q && q.k === c.k && Math.abs(q.h - c.h) < 8 && Math.abs(q.l - c.l) < 8, n = igual ? q.n + 1 : 1; P.set(c.t, { k: c.k, h: c.h, l: c.l, n }); if (!corte && n < (c.k === 'N' ? 6 : 2)) corte = c.t; }
+  V.pend = P; if (corte) b.splice(b.findIndex(c => c.t === corte));
+}
 async function look() {
   if (V.busy || !V.track) return; V.busy = true;
   try {
@@ -141,7 +147,9 @@ async function look() {
       if (!a.joined) { const b = B[B.length - 1], m = Math.floor(Date.now() / 6e4); b.forEach((c, i) => { c.t = m - b.length + 1 + i; });
         // Tramo nuevo con otra escala: deja un hueco para no pegarlo a las velas viejas
         const u = S.blocks.flat().reduce((x, c) => Math.max(x, c.t || 0), 0); B[B.length - 1] = b.filter(c => c.t > u + 1); if (!B[B.length - 1].length) return; }
-      S.blocks = unir(trim(horas(B)), []); S.own = true; save(); paint(); subir();
+      horas(B); if (a.joined) firmes(B, u0);
+      const antes = S.blocks.reduce((x, b) => x + b.length, 0); S.blocks = unir(trim(B), []); S.own = true;
+      if (S.blocks.reduce((x, b) => x + b.length, 0) !== antes) { save(); paint(); subir(); }
     }
     live(1, N.ok === false ? `En vivo · sin conexión, guardo aquí` : `En vivo · leído a las ${hora(new Date())}`);
   } catch (e) { live(0, 'No pude leer la imagen. Sigo intentando.'); } finally { V.busy = false; }

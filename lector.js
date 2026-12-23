@@ -5,7 +5,7 @@
     const { data: d, width: W, height: H } = px, m = new Uint8Array(W * H);
     for (let i = 0, k = 0; k < m.length; i += 4, k++) {
       const r = d[i], g = d[i + 1], b = d[i + 2];
-      if (g - r > 45 && g > 90 && g - b > 15) m[k] = 1; else if (r - g > 50 && r > 110 && r - b > 25) m[k] = 2;
+      if (g - r > 45 && g > 90 && g - b > 32) m[k] = 1; else if (r - g > 50 && r > 110 && r - b > 25) m[k] = 2;
     }
     // Grupos de píxeles del mismo color
     const seen = new Uint8Array(W * H), parts = [], st = new Int32Array(W * H);
@@ -45,6 +45,13 @@
       const cx = x00 + n * step, p = at.get(n), prev = candles[candles.length - 1];
       let q = p;
       if (!q) q = ok.filter(z => Math.abs((z.x0 + z.x1) / 2 - cx) < bw * .5 && z.w >= 2 && prev && Math.abs((z.y0 + z.y1) / 2 + prev.c) < H * .25).sort((a, b) => b.y1 - b.y0 - a.y1 + a.y0)[0];
+      if (!q && prev) { // la vela quedó pegada a una línea o a otra: se busca directo en su columna
+        const xc = Math.round(cx), e = Math.max(1, Math.round(bw * .3)), lim = H * .3; let top = null;
+        for (const col of [1, 2]) { let ini = -1, fin = -1; const cierra = () => { if (ini >= 0 && (!top || fin - ini > top.y1 - top.y0)) top = { col, y0: ini, y1: fin }; };
+          for (let y = Math.max(0, Math.round(-prev.c - lim)); y < Math.min(H, -prev.c + lim); y++) if (m[y * W + xc - e] === col && m[y * W + xc + e] === col) { if (ini < 0 || y - fin > salto) { cierra(); ini = y; } fin = y; }
+          cierra(); }
+        q = top;
+      }
       best.push({ cx });
       if (!q) { const v = prev ? prev.c : 0; candles.push({ k: 'N', h: v, l: v, o: v, c: v }); continue; } // vela sin cuerpo: el bróker la pinta casi invisible
       const up = q.col === 1, xc = Math.round(cx), e = Math.max(1, Math.round(bw * .3)), side = y => m[y * W + xc - e] === q.col || m[y * W + xc + e] === q.col, mid = y => tinte(y, xc - 1, up) || tinte(y, xc, up) || tinte(y, xc + 1, up);
