@@ -39,6 +39,15 @@ const WAYS = [
 const open = new Set();
 const bar = (n, w, be) => `<span class="tr"><u style="width:${X(be)}%"></u>${n ? `<i style="left:${X(w / n)}%"></i>` : ''}</span>`;
 
+// Rentabilidad: lo que ganó o perdió por cada peso apostado
+const roi = (w, n) => (w * S.pay / 100 - (n - w)) / n, rent = (w, n) => { const v = Math.round(roi(w, n) * 100); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%'; };
+// Cómo cambió la rentabilidad de "las últimas 10" con cada entrada nueva
+function curva(e) {
+  const v = []; for (let i = Math.max(10, e.length - 40); i <= e.length; i++) v.push(roi(e.slice(i - 10, i).filter(x => x.win).length, 10));
+  if (v.length < 3) return '';
+  const y = r => 8 + (S.pay / 100 - r) / (1 + S.pay / 100) * 84, x = i => i / (v.length - 1) * 300;
+  return `<div class="cu"><p class="mute">Rentabilidad de las últimas 10, entrada por entrada</p><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Va en ${Math.round(v[v.length - 1] * 100)}%; en este tramo estuvo entre ${Math.round(Math.min(...v) * 100)}% y ${Math.round(Math.max(...v) * 100)}%"><path d="M0 ${y(0)}H300" stroke="var(--mute)" stroke-dasharray="4 4"/><path d="M${v.map((r, i) => `${x(i).toFixed(1)} ${y(r).toFixed(1)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg><p class="mute">Arriba de la línea punteada gana, abajo pierde. Estuvo entre ${Math.round(Math.min(...v) * 100)}% y ${Math.round(Math.max(...v) * 100)}%.</p></div>`;
+}
 // Regla: cada patrón se mide solo con sus últimas 10 entradas
 function paint() {
   const all = S.blocks.flatMap(B => L.entries(B)), pay = S.pay / 100, velas = S.blocks.reduce((a, b) => a + b.length, 0), need = Math.floor(10 / (1 + pay)) + 1;
@@ -46,16 +55,16 @@ function paint() {
   const R = WAYS.map(([name, what, f]) => { const e = all.filter(f), z = e.slice(-10), w = z.filter(x => x.win).length; return { name, what, e, z, w, v: z.length < 10 ? 'pocos' : w >= need ? 'si' : 'no' }; });
   const top = R.filter(r => r.v !== 'pocos').sort((a, b) => b.w - a.w)[0], up = R.filter(r => r.v === 'si');
   $('ans').dataset.s = !top ? 'off' : up.length ? 'go' : 'off';
-  $('ttl').textContent = !top ? 'Faltan velas' : up.length ? `${top.name}: ${top.w} de 10` : 'Ninguno funciona ahora';
-  $('why').textContent = !top ? 'Cada patrón necesita 10 entradas para dar una respuesta.' : up.length ? `Es el que mejor viene en sus últimas 10 entradas. Eso no asegura la siguiente.` : `El mejor va ${top.w} de 10 y hacen falta ${need} o más. Mejor esperar.`;
+  $('ttl').textContent = !top ? 'Faltan velas' : up.length ? `${top.name}: ${rent(top.w, 10)}` : 'Ninguno funciona ahora';
+  $('why').textContent = !top ? 'Cada patrón necesita 10 entradas para dar una respuesta.' : up.length ? `Rentabilidad de sus últimas 10 entradas: ganó ${top.w}. Es el que mejor viene, pero eso no asegura la siguiente.` : `El mejor va ${top.w} de 10 y hacen falta ${need} o más. Mejor esperar.`;
   const ult = S.blocks.flat().reduce((a, c) => Math.max(a, c.t || 0), 0), viejo = ult && Date.now() / 6e4 - ult >= 3;
-  if (viejo && top) { $('ans').dataset.s = 'off'; $('why').textContent = `Así iba el mejor a las ${corta(ult)}. Son datos viejos: ${window.CLAVE ? 'enciende el visor' : 'espera a que enciendan el visor'} para saber cómo viene ahora.`; }
+  if (viejo && top) { $('ans').dataset.s = 'off'; $('why').textContent = `Son datos viejos, de las ${corta(ult)} ${window.CLAVE ? 'Enciende el visor' : 'Espera a que enciendan el visor'} para saber cómo viene ahora.`; }
   $('sub').textContent = `${velas.toLocaleString('es-CO')} velas leídas. Con pago de ${S.pay}%, un patrón gana plata con ${need} de 10 o más.`;
   $('rows').innerHTML = R.map((r, i) => {
-    const m = cash(r.w, r.z.length), W = r.e.filter(x => x.win).length;
-    return `<details class="r" data-i="${i}" data-v="${r.v}"${open.has(i) ? ' open' : ''}><summary><span><b>${r.name}</b><small class="est">${EST[r.v]}</small></span><span class="sq ten" role="img" aria-label="${r.w} ganadas de ${r.z.length}">${r.z.map(e => `<i class="${e.win ? 'w1' : ''}"></i>`).join('')}</span>
-    <span class="num">${r.w} de ${r.z.length}</span><span class="num hit ${m >= 0 ? 'p' : 'n'}">${r.z.length ? money(m) : '–'}</span></summary>
-    <div class="more"><p>${r.what}</p><p class="mute">En todo lo leído: ${W} de ${r.e.length}${r.e.length ? ` (${pc(W / r.e.length)})` : ''}. Necesitas más de ${pc(1 / (1 + pay))}.</p></div></details>`;
+const m = cash(r.w, r.z.length), W = r.e.filter(x => x.win).length, n = r.z.length;
+    return `<details class="r" data-i="${i}" data-v="${r.v}"${open.has(i) ? ' open' : ''}><summary><span><b>${r.name}</b><small class="est">${EST[r.v]}</small><small class="cel"> · ${r.w} de ${n}</small></span><span class="sq ten" role="img" aria-label="${r.w} ganadas de ${n}">${r.z.map(e => `<i class="${e.win ? 'w1' : ''}"></i>`).join('')}</span>
+    <span class="num hit">${r.w} de ${n}</span><span class="num ${m >= 0 ? 'p' : 'n'}">${n ? rent(r.w, n) : '–'}<small class="mute">${n ? money(m) : ''}</small></span></summary>
+    <div class="more"><p>${r.what}</p><p class="mute">En todo lo leído: ${W} de ${r.e.length}${r.e.length ? `, rentabilidad ${rent(W, r.e.length)}` : ''}.</p>${curva(r.e)}</div></details>`;
   }).join('');
   chart(); log();
 }
@@ -104,7 +113,7 @@ if (!navigator.mediaDevices?.getDisplayMedia) { $('go').hidden = true; $('nolive
 const tick = f => { try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),4000)']))); w.onmessage = f; return () => w.terminate(); } catch (e) { const i = setInterval(f, 4000); return () => clearInterval(i); } };
 
 $('go').onclick = async () => {
-  if (V.track) return stop('Visor apagado.');
+  if (V.track) return stop('');
   let s;
   try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' }); }
   catch (e) { return say('No se compartió ninguna pestaña. Intenta otra vez y elige la de Binomo.'); }
@@ -128,7 +137,9 @@ async function look() {
     if (!a.joined && Date.now() - V.last < 15 * 6e4) { if (++V.bad > 2) live(0, 'Esta gráfica no coincide. Vuelve a Crypto IDX en 1 minuto.'); return; }
     V.bad = 0; V.last = Date.now();
     if (a.fresh) {
-      if (!a.joined) { const b = B[B.length - 1], m = Math.floor(Date.now() / 6e4); b.forEach((c, i) => { c.t = m - b.length + 1 + i; }); }
+      if (!a.joined) { const b = B[B.length - 1], m = Math.floor(Date.now() / 6e4); b.forEach((c, i) => { c.t = m - b.length + 1 + i; });
+        // Tramo nuevo con otra escala: deja un hueco para no pegarlo a las velas viejas
+        const u = S.blocks.flat().reduce((x, c) => Math.max(x, c.t || 0), 0); B[B.length - 1] = b.filter(c => c.t > u + 1); if (!B[B.length - 1].length) return; }
       S.blocks = unir(trim(horas(B)), []); S.own = true; save(); paint(); subir();
     }
     live(1, N.ok === false ? `En vivo · sin conexión, guardo aquí` : `En vivo · leído a las ${hora(new Date())}`);
@@ -142,7 +153,9 @@ const N = { en: new Set(), max: 0, ok: null, busy: false };
 const cab = x => ({ apikey: NUBE.key, 'Content-Type': 'application/json', ...x });
 // Junta velas por su minuto y vuelve a cortar en bloques donde haya huecos. Mandan las compartidas.
 function unir(B, rows) {
-  const M = new Map(), sin = []; for (const b of B) if (b[0]?.t) b.forEach(c => M.set(c.t, c)); else if (b.length) sin.push(b);
+  const M = new Map(), sin = []; let fin = -9;
+  // Dos tramos leídos aparte pueden tener otra escala: el nuevo nunca pisa ni toca al viejo
+  for (const b of [...B].sort((x, y) => (x[0]?.t || 0) - (y[0]?.t || 0))) if (b[0]?.t) { const u = fin; for (const c of b) if (c.t > u + 1) { M.set(c.t, c); fin = c.t; } } else if (b.length) sin.push(b);
   for (const r of rows) M.set(r.t, r);
   const out = []; for (const c of [...M.values()].sort((a, b) => a.t - b.t)) { const u = out[out.length - 1]; if (u && u[u.length - 1].t === c.t - 1) u.push(c); else out.push([c]); }
   return [...sin, ...out];
