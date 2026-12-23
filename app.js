@@ -39,14 +39,14 @@ const WAYS = [
 const open = new Set();
 const bar = (n, w, be) => `<span class="tr"><u style="width:${X(be)}%"></u>${n ? `<i style="left:${X(w / n)}%"></i>` : ''}</span>`;
 
-// Rentabilidad: lo que ganó o perdió por cada peso apostado
-const roi = (w, n) => (w * S.pay / 100 - (n - w)) / n, rent = (w, n) => { const v = Math.round(roi(w, n) * 100); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%'; };
-// Cómo cambió la rentabilidad de "las últimas 10" con cada entrada nueva
+// Acierto de 0 a 100: cuántas ganó de cada 100
+const ac = (w, n) => Math.round(w / n * 100) + '%';
+// Cómo cambió el acierto de "las últimas 10" con cada entrada nueva
 function curva(e) {
-  const v = []; for (let i = Math.max(10, e.length - 40); i <= e.length; i++) v.push(roi(e.slice(i - 10, i).filter(x => x.win).length, 10));
+  const v = []; for (let i = Math.max(10, e.length - 40); i <= e.length; i++) v.push(e.slice(i - 10, i).filter(x => x.win).length * 10);
   if (v.length < 3) return '';
-  const y = r => 8 + (S.pay / 100 - r) / (1 + S.pay / 100) * 84, x = i => i / (v.length - 1) * 300;
-  return `<div class="cu"><p class="mute">Rentabilidad de las últimas 10, entrada por entrada</p><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Va en ${Math.round(v[v.length - 1] * 100)}%; en este tramo estuvo entre ${Math.round(Math.min(...v) * 100)}% y ${Math.round(Math.max(...v) * 100)}%"><path d="M0 ${y(0)}H300" stroke="var(--mute)" stroke-dasharray="4 4"/><path d="M${v.map((r, i) => `${x(i).toFixed(1)} ${y(r).toFixed(1)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg><p class="mute">Arriba de la línea punteada gana, abajo pierde. Estuvo entre ${Math.round(Math.min(...v) * 100)}% y ${Math.round(Math.max(...v) * 100)}%.</p></div>`;
+  const be = 100 / (1 + S.pay / 100), y = r => 8 + (100 - r) / 100 * 84, x = i => i / (v.length - 1) * 300, a = Math.min(...v), b = Math.max(...v);
+  return `<div class="cu"><p class="mute">Acierto de las últimas 10, entrada por entrada</p><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Va en ${v[v.length - 1]}%; en este tramo estuvo entre ${a}% y ${b}%"><path d="M0 ${y(be)}H300" stroke="var(--mute)" stroke-dasharray="4 4"/><path d="M${v.map((r, i) => `${x(i).toFixed(1)} ${y(r).toFixed(1)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg><p class="mute">La línea punteada es el ${Math.round(be)}%: arriba gana plata, abajo pierde. Estuvo entre ${a}% y ${b}%.</p></div>`;
 }
 // Regla: cada patrón se mide solo con sus últimas 10 entradas
 function paint() {
@@ -55,16 +55,16 @@ function paint() {
   const R = WAYS.map(([name, what, f]) => { const e = all.filter(f), z = e.slice(-10), w = z.filter(x => x.win).length; return { name, what, e, z, w, v: z.length < 10 ? 'pocos' : w >= need ? 'si' : 'no' }; });
   const top = R.filter(r => r.v !== 'pocos').sort((a, b) => b.w - a.w)[0], up = R.filter(r => r.v === 'si');
   $('ans').dataset.s = !top ? 'off' : up.length ? 'go' : 'off';
-  $('ttl').textContent = !top ? 'Faltan velas' : up.length ? `${top.name}: ${rent(top.w, 10)}` : 'Ninguno funciona ahora';
-  $('why').textContent = !top ? 'Cada patrón necesita 10 entradas para dar una respuesta.' : up.length ? `Rentabilidad de sus últimas 10 entradas: ganó ${top.w}. Es el que mejor viene, pero eso no asegura la siguiente.` : `El mejor va ${top.w} de 10 y hacen falta ${need} o más. Mejor esperar.`;
+  $('ttl').textContent = !top ? 'Faltan velas' : up.length ? `${top.name}: ${ac(top.w, 10)}` : 'Ninguno funciona ahora';
+  $('why').textContent = !top ? 'Cada patrón necesita 10 entradas para dar una respuesta.' : up.length ? `Acertó ${top.w} de sus últimas 10 entradas. Es el que mejor viene, pero eso no asegura la siguiente.` : `El mejor va en ${ac(top.w, 10)} y hace falta ${need * 10}% o más. Mejor esperar.`;
   const ult = S.blocks.flat().reduce((a, c) => Math.max(a, c.t || 0), 0), viejo = ult && Date.now() / 6e4 - ult >= 3;
   if (viejo && top) { $('ans').dataset.s = 'off'; $('why').textContent = `Son datos viejos, de las ${corta(ult)} ${window.CLAVE ? 'Enciende el visor' : 'Espera a que enciendan el visor'} para saber cómo viene ahora.`; }
-  $('sub').textContent = `${velas.toLocaleString('es-CO')} velas leídas. Con pago de ${S.pay}%, un patrón gana plata con ${need} de 10 o más.`;
+  $('sub').textContent = `${velas.toLocaleString('es-CO')} velas leídas. Con pago de ${S.pay}%, un patrón gana plata desde ${need * 10}% de acierto.`;
   $('rows').innerHTML = R.map((r, i) => {
 const m = cash(r.w, r.z.length), W = r.e.filter(x => x.win).length, n = r.z.length;
     return `<details class="r" data-i="${i}" data-v="${r.v}"${open.has(i) ? ' open' : ''}><summary><span><b>${r.name}</b><small class="est">${EST[r.v]}</small><small class="cel"> · ${r.w} de ${n}</small></span><span class="sq ten" role="img" aria-label="${r.w} ganadas de ${n}">${r.z.map(e => `<i class="${e.win ? 'w1' : ''}"></i>`).join('')}</span>
-    <span class="num hit">${r.w} de ${n}</span><span class="num ${m >= 0 ? 'p' : 'n'}">${n ? rent(r.w, n) : '–'}<small class="mute">${n ? money(m) : ''}</small></span></summary>
-    <div class="more"><p>${r.what}</p><p class="mute">En todo lo leído: ${W} de ${r.e.length}${r.e.length ? `, rentabilidad ${rent(W, r.e.length)}` : ''}.</p>${curva(r.e)}</div></details>`;
+    <span class="num hit">${r.w} de ${n}</span><span class="num ${m >= 0 ? 'p' : 'n'}">${n ? ac(r.w, n) : '–'}<small class="mute">${n ? money(m) : ''}</small></span></summary>
+    <div class="more"><p>${r.what}</p><p class="mute">En todo lo leído: ${W} de ${r.e.length}${r.e.length ? ` (${ac(W, r.e.length)}). Necesita más de ${pc(1 / (1 + pay))} para ganar plata` : ''}.</p>${curva(r.e)}</div></details>`;
   }).join('');
   chart(); log();
 }
