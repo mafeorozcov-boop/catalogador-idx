@@ -48,6 +48,19 @@ function curva(e) {
   const be = 100 / (1 + S.pay / 100), y = r => 8 + (100 - r) / 100 * 84, x = i => i / (v.length - 1) * 300, a = Math.min(...v), b = Math.max(...v);
   return `<div class="cu"><p class="mute">Acierto de las últimas 10, entrada por entrada</p><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Va en ${v[v.length - 1]}%; en este tramo estuvo entre ${a}% y ${b}%"><path d="M0 ${y(be)}H300" stroke="var(--mute)" stroke-dasharray="4 4"/><path d="M${v.map((r, i) => `${x(i).toFixed(1)} ${y(r).toFixed(1)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg><p class="mute">La línea punteada es el ${Math.round(be)}%: arriba gana plata, abajo pierde. Estuvo entre ${a}% y ${b}%.</p></div>`;
 }
+// Probabilidad estimada: usa TODAS las entradas y da un rango (Wilson, 95%), no un número exacto
+function futuro(R) {
+  const be = 1 / (1 + S.pay / 100), z = 1.96;
+  $('prob').innerHTML = R.map(r => {
+    const n = r.e.length, w = r.e.filter(x => x.win).length; if (n < 20) return `<div class="pr"><b>${r.name}</b><span class="mute">Faltan entradas: lleva ${n} de 20.</span></div>`;
+    const p = w / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, s = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d, a = c - s, b = c + s;
+    const v = b < be ? 'no' : a > be && n >= 100 ? 'si' : 'nose', t = { no: 'Parece que no alcanza', si: 'Por ahora sí alcanza', nose: 'Todavía no se sabe' }[v];
+    return `<div class="pr" data-v="${v}"><div class="pt"><b>${r.name}</b><span class="num">${pc(a)} a ${pc(b)}</span></div>
+    <div class="pb" role="img" aria-label="Entre ${pc(a)} y ${pc(b)}; necesita más de ${pc(be)}"><i style="left:${a * 100}%;width:${(b - a) * 100}%"></i><em style="left:${p * 100}%"></em><u style="left:${be * 100}%"></u></div>
+    <p class="mute"><strong>${t}.</strong> Ganó ${w} de ${n} (${pc(p)}).</p></div>`;
+  }).join('');
+  $('raya').textContent = pc(be);
+}
 // Regla: cada patrón se mide solo con sus últimas 10 entradas
 function paint() {
   const all = S.blocks.flatMap(B => L.entries(B)), pay = S.pay / 100, velas = S.blocks.reduce((a, b) => a + b.length, 0), need = Math.floor(10 / (1 + pay)) + 1;
@@ -66,7 +79,7 @@ const m = cash(r.w, r.z.length), W = r.e.filter(x => x.win).length, n = r.z.leng
     <span class="num hit">${r.w} de ${n}</span><span class="num ${m >= 0 ? 'p' : 'n'}">${n ? ac(r.w, n) : '–'}<small class="mute">${n ? money(m) : ''}</small></span></summary>
     <div class="more"><p>${r.what}</p><p class="mute">En todo lo leído: ${W} de ${r.e.length}${r.e.length ? ` (${ac(W, r.e.length)}). Necesita más de ${pc(1 / (1 + pay))} para ganar plata` : ''}.</p>${curva(r.e)}</div></details>`;
   }).join('');
-  chart(); log();
+  futuro(R); chart(); log();
 }
 $('rows').addEventListener('toggle', e => { const i = +e.target.dataset.i; if (e.target.isConnected) e.target.open ? open.add(i) : open.delete(i); }, true);
 
@@ -154,8 +167,8 @@ async function look() {
     live(1, N.ok === false ? `En vivo · sin conexión, guardo aquí` : `En vivo · leído a las ${hora(new Date())}`);
   } catch (e) { live(0, 'No pude leer la imagen. Sigo intentando.'); } finally { V.busy = false; }
 }
-// Guarda como máximo unos 4 días de velas
-const trim = B => { let n = B.reduce((a, b) => a + b.length, 0) - 6000; while (n > 0) { if (B[0].length <= n) n -= B.shift().length; else { B[0] = B[0].slice(n); n = 0; } } return B; };
+// Guarda como máximo una semana de velas
+const trim = B => { let n = B.reduce((a, b) => a + b.length, 0) - 10000; while (n > 0) { if (B[0].length <= n) n -= B.shift().length; else { B[0] = B[0].slice(n); n = 0; } } return B; };
 
 // ---- Velas compartidas: la página de cada una baja las mismas velas; solo el visor con clave las sube ----
 const N = { en: new Set(), max: 0, ok: null, busy: false };
@@ -173,7 +186,7 @@ async function bajar(todo) {
   if (N.busy) return; N.busy = true;
   try {
     let rows = [];
-    for (let p = 0; p < (todo ? 3 : 1); p++) {
+    for (let p = 0; p < (todo === 'todo' ? 10 : 1); p++) {
       const r = await fetch(`${NUBE.url}?select=t,k,h,l,o,c,g&t=gt.${todo ? 0 : N.max}&order=t.desc&limit=1000&offset=${p * 1000}`, { headers: cab(), cache: 'no-store' });
       if (!r.ok) throw 0; const z = await r.json(); rows = rows.concat(z); if (z.length < 1000) break;
     }
@@ -202,7 +215,7 @@ function estado() {
   if (Date.now() / 6e4 - u >= 3 && $('ans').dataset.s === 'go') paint();
   Date.now() / 6e4 - u < 3 ? live(1, `En vivo · última vela ${corta(u)}`) : live(0, `Visor apagado · última vela ${corta(u)}`);
 }
-if (window.NUBE) { let vez = 0; bajar(true).then(subir); setInterval(() => { if (!document.hidden || V.track) bajar(++vez % 18 === 0).then(() => { if (window.CLAVE) subir(); }); }, 10000); addEventListener('visibilitychange', () => { if (!document.hidden) bajar(false); }); }
+if (window.NUBE) { let vez = 0; bajar('todo').then(subir); setInterval(() => { if (!document.hidden || V.track) bajar(++vez % 18 === 0).then(() => { if (window.CLAVE) subir(); }); }, 10000); addEventListener('visibilitychange', () => { if (!document.hidden) bajar(false); }); }
 if (!window.CLAVE) { for (const x of ['go', 'pick', 'nolive']) $(x).hidden = true; $('auto').hidden = false; }
 
 // ---- Registro manual ----

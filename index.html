@@ -126,6 +126,12 @@ dialog .btn{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 @media(max-width:820px){.r .ten{grid-column:1/-1;grid-row:2}.top{flex-wrap:wrap}}
 .cel{display:none}.cu{grid-column:1/-1;max-width:560px}.cu svg{display:block;width:100%;height:110px;margin:6px 0}.cu path{vector-effect:non-scaling-stroke}
 @media(max-width:820px){.cel{display:inline}}
+.pr{border-top:1px solid var(--line);padding:16px 0}.pr:last-child{border-bottom:1px solid var(--line)}.pr b{font-size:18px}
+#prob{margin-top:18px}.pt{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.pb{position:relative;height:26px;border-radius:3px;background:var(--soft);margin:10px 0 8px}
+.pb i{position:absolute;top:0;bottom:0;border-radius:3px;background:#d9a531}.pr[data-v=si] .pb i{background:var(--win)}.pr[data-v=no] .pb i{background:var(--lose)}
+.pb em{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--ink);border:2px solid var(--bg);transform:translate(-50%,-50%)}
+.pb u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
 </style>
 </head><body>
 <header class="w top"><h1>Catalogador Crypto IDX</h1><div><span id="st" role="status">Visor apagado</span><button class="plain" id="hb">Ayuda</button></div></header>
@@ -147,6 +153,10 @@ dialog .btn{border-color:var(--ink);background:var(--ink);color:var(--bg)}
   <form class="set" id="set"><label>Pago de Crypto IDX (%)<input id="pay" type="number" min="1" max="200" inputmode="decimal"></label>
   <label>Monto por operación ($)<input id="bet" type="number" min="1" step="1" inputmode="decimal"></label></form>
 </section>
+<section class="w list" id="fut"><h2>Probabilidad a futuro</h2>
+  <p class="mute" style="max-width:68ch">Usa todas las entradas, no solo las últimas 10. La franja es donde puede estar la probabilidad real de ganar; el punto es lo que ha acertado hasta hoy. Para ganar plata, toda la franja debe pasar la raya del <strong id="raya"></strong>.</p>
+  <div id="prob"></div>
+  <p class="mute" style="max-width:68ch;margin-top:14px">Entre más entradas, más angosta la franja: con unas 400, el margen baja a 5 puntos por lado. No dice si la próxima entrada va a ganar.</p></section>
 <section class="w log"><h2>Tus operaciones de verdad</h2><p class="mute">Anota aparte si viste la pausa de 1 o 2 segundos: eso no se ve en una captura. Toca el botón apenas termine cada operación, también cuando pierdas.</p>
   <div id="log" style="margin-top:16px"></div>
   <form class="add" id="add"><label>Agregar otra estrategia<input id="nn" maxlength="40" placeholder="Nombre"></label><button>Agregar</button>
@@ -160,4 +170,4 @@ dialog .btn{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 <li><strong>Acierto</strong>: 70% quiere decir que ganó 7 de sus últimas 10. Abajo sale cuánto ganó o perdió con esas 10.</li>
 <li>Arriba dice si está <strong>En vivo</strong>. Si dice "Visor apagado", los datos son viejos.</li></ol>
 <button class="btn" id="cl">Entendido</button></dialog>
-<script src="nube.js?19"></script><script src="lector.js?19"></script><script src="app.js?19"></script></body></html>
+<script src="nube.js?20"></script><script src="lector.js?20"></script><script src="app.js?20"></script></body></html>
