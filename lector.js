@@ -84,9 +84,12 @@
         if (bad > n * .06) continue;
         // Las formas también deben coincidir: ajusta la escala de una captura a la otra
         const P = [], Q = []; for (let i = a; i < b; i++) { P.push(add[i - s].h, add[i - s].l); Q.push(B[i].h, B[i].l); }
-        const mp = P.reduce((x, y) => x + y) / P.length, mq = Q.reduce((x, y) => x + y) / Q.length;
-        let sp = 0, sq = 0, pq = 0; P.forEach((v, i) => { sp += (v - mp) ** 2; sq += (Q[i] - mq) ** 2; pq += (v - mp) * (Q[i] - mq); });
-        const r = pq / Math.sqrt(sp * sq || 1); if (r > (n < 12 ? .985 : .97) && (n >= 12 || !bad) && (!hit || n > hit.n)) hit = { s, n, k: pq / sp, m: mq - pq / sp * mp };
+        // Una vela mal leída no debe impedir la unión: ajusta, quita las peores y vuelve a ajustar
+        const fit = I => { let mp = 0, mq = 0, sp = 0, sq = 0, pq = 0; for (const i of I) { mp += P[i]; mq += Q[i]; } mp /= I.length; mq /= I.length; for (const i of I) { sp += (P[i] - mp) ** 2; sq += (Q[i] - mq) ** 2; pq += (P[i] - mp) * (Q[i] - mq); } const k = pq / (sp || 1); return { r: pq / Math.sqrt(sp * sq || 1), k, m: mq - k * mp }; };
+        const med = v => [...v].sort((x, y) => x - y)[v.length >> 1], dif = [];
+        for (let i = 0; i + 8 < P.length; i++) for (const j of [i + 8, i + 16]) if (j < P.length && Math.abs(P[j] - P[i]) > 1e-6) dif.push((Q[j] - Q[i]) / (P[j] - P[i]));
+        const k0 = dif.length ? med(dif) : 1, m0 = med(P.map((v, i) => Q[i] - k0 * v)), I = P.map((v, i) => [Math.abs(Q[i] - k0 * v - m0), i]).sort((x, y) => x[0] - y[0]).slice(0, Math.ceil(P.length * .94)).map(x => x[1]), f = fit(I);
+        if (f.k > 0 && f.r > (n < 12 ? .985 : .97) && (n >= 12 || !bad) && (!hit || n > hit.n)) hit = { s, n, k: f.k, m: f.m };
       }
       if (!hit) continue;
       const T = add.map(c => ({ k: c.k, h: c.h * hit.k + hit.m, l: c.l * hit.k + hit.m, o: c.o * hit.k + hit.m, c: c.c * hit.k + hit.m, g: c.g }));

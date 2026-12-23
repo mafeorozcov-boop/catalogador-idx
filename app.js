@@ -134,7 +134,8 @@ async function look() {
     if (r.candles.length < 15) { if (++V.bad > 2) live(0, 'No veo las velas. Deja a la vista la gráfica de 1 minuto.'); return; }
     const B = S.blocks.map(b => b.slice()), a = L.merge(B, r.candles);
     // Ya venía unida y de pronto no encaja: puede ser otro activo u otro tiempo. No se mezcla.
-    if (!a.joined && Date.now() - V.last < 15 * 6e4) { if (++V.bad > 2) live(0, 'Esta gráfica no coincide. Vuelve a Crypto IDX en 1 minuto.'); return; }
+    const u0 = S.blocks.flat().reduce((x, c) => Math.max(x, c.t || 0), 0), debe = Date.now() / 6e4 - u0 < r.candles.length - 12; // por la hora, estas velas tenían que coincidir
+    if (!a.joined && (debe || Date.now() - V.last < 15 * 6e4)) { if (++V.bad > 2) live(0, 'Esta gráfica no coincide. Vuelve a Crypto IDX en 1 minuto.'); return; }
     V.bad = 0; V.last = Date.now();
     if (a.fresh) {
       if (!a.joined) { const b = B[B.length - 1], m = Math.floor(Date.now() / 6e4); b.forEach((c, i) => { c.t = m - b.length + 1 + i; });
